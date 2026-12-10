@@ -167,6 +167,7 @@ export function ImportWizard({
     failedCount: number;
     status: string;
     dripCampaignEvaluationEnabled?: boolean;
+    rowErrors: ImportResultRowError[];
   } | null>(null);
   const [triggerAutomationForImportedLeads, setTriggerAutomationForImportedLeads] =
     useState(false);
@@ -698,6 +699,7 @@ export function ImportWizard({
         dripCampaignEvaluationEnabled: Boolean(
           payload.data.dripCampaignEvaluationEnabled,
         ),
+        rowErrors: toImportResultRowErrors(payload.data.rowResults),
       });
       setStep("results");
     } catch (executeError) {
@@ -1815,6 +1817,27 @@ function ImportFieldEditor({
   );
 }
 
+type ImportResultRowError = { rowNumber: number; message: string };
+
+const RESULT_ROW_ERROR_LIMIT = 10;
+
+function toImportResultRowErrors(rowResults: unknown): ImportResultRowError[] {
+  if (!Array.isArray(rowResults)) {
+    return [];
+  }
+
+  return rowResults.flatMap((row: { rowNumber?: number; errors?: Array<{ message?: string }> }) =>
+    typeof row.rowNumber === "number" && row.errors?.length
+      ? [
+          {
+            rowNumber: row.rowNumber,
+            message: row.errors.map((error) => error.message).filter(Boolean).join(" "),
+          },
+        ]
+      : [],
+  );
+}
+
 function ResultsStep({
   result,
   rowCount,
@@ -1830,6 +1853,7 @@ function ResultsStep({
     failedCount: number;
     status: string;
     dripCampaignEvaluationEnabled?: boolean;
+    rowErrors: ImportResultRowError[];
   };
   rowCount: number;
   errorsUrl: string;
@@ -1873,6 +1897,29 @@ function ResultsStep({
           <span className="font-medium text-[var(--color-ink)]">Disabled</span>{" "}
           (newsletter import)
         </p>
+      )}
+
+      {result.rowErrors.length > 0 && (
+        <div className="rounded-lg border border-[var(--color-line)] bg-white">
+          <p className="border-b border-[var(--color-line)] px-3.5 py-2 text-[12.5px] font-semibold text-[var(--color-ink)]">
+            Rows not imported
+          </p>
+          <ul className="divide-y divide-[var(--color-line)] text-[12.5px]">
+            {result.rowErrors.slice(0, RESULT_ROW_ERROR_LIMIT).map((row) => (
+              <li key={row.rowNumber} className="flex gap-3 px-3.5 py-2">
+                <span className="shrink-0 font-medium text-[var(--color-ink)]">
+                  Row {row.rowNumber}
+                </span>
+                <span className="text-[var(--color-ink-muted)]">{row.message}</span>
+              </li>
+            ))}
+          </ul>
+          {result.rowErrors.length > RESULT_ROW_ERROR_LIMIT && (
+            <p className="border-t border-[var(--color-line)] px-3.5 py-2 text-[12px] text-[var(--color-ink-muted)]">
+              {result.rowErrors.length - RESULT_ROW_ERROR_LIMIT} more in the error CSV.
+            </p>
+          )}
+        </div>
       )}
 
       <div className="flex flex-wrap gap-2">
