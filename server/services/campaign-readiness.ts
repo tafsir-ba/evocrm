@@ -2,12 +2,14 @@ import "server-only";
 
 import { AppError } from "@/server/errors";
 import { findCampaignSteps } from "@/server/repositories/campaign-steps";
-import { findVerifiedSendingDomainById } from "@/server/repositories/sending-domains";
 import type { CampaignRecord } from "@/server/repositories/campaigns";
 import { campaignHasSenderContactName } from "@/lib/campaign-from-name";
 import { validateCampaignHtml } from "@/lib/campaign-email";
 import { isCampaignStepLaunchReady } from "@/lib/campaign-step-readiness";
-import { assertVerifiedSenderEmail } from "@/server/services/sending-domains";
+import {
+  assertSendableDomain,
+  assertVerifiedSenderEmail,
+} from "@/server/services/sending-domains";
 
 export type CampaignReadinessItem = {
   key: string;
@@ -116,13 +118,19 @@ export async function evaluateCampaignReadiness(
   ];
 
   if (campaign.sendingDomainId) {
-    const domain = await findVerifiedSendingDomainById(workspaceId, campaign.sendingDomainId);
+    let domainFix: string | undefined;
+    try {
+      await assertSendableDomain(workspaceId, campaign.sendingDomainId);
+    } catch (error) {
+      domainFix =
+        error instanceof AppError
+          ? error.message
+          : "Verify your sending domain before launching this campaign.";
+    }
     items[2] = {
       ...items[2],
-      passed: Boolean(domain),
-      requiredFix: domain
-        ? undefined
-        : "Verify your sending domain before launching this campaign.",
+      passed: domainFix === undefined,
+      requiredFix: domainFix,
     };
   }
 

@@ -48,6 +48,7 @@ sendingDomainSchema.index({ workspaceId: 1 });
 sendingDomainSchema.index({ workspaceId: 1, domain: 1 }, { unique: true });
 sendingDomainSchema.index({ workspaceId: 1, status: 1 });
 sendingDomainSchema.index({ providerDomainId: 1 });
+sendingDomainSchema.index({ domain: 1, createdAt: 1 });
 
 export type SendingDomainDocument = InferSchemaType<typeof sendingDomainSchema> & {
   _id: mongoose.Types.ObjectId;

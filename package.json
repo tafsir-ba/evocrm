@@ -28,6 +28,7 @@
     "automate:hubspot-wd-project": "NODE_ENV=\"${NODE_ENV:-development}\" npx tsx scripts/hubspot-wd-project-automate.ts",
     "repair:transient-bounce-suppressions": "npx tsx scripts/repair-transient-bounce-suppressions.ts",
     "verify:projects": "npx tsx scripts/verify-project-scope.ts",
+    "audit:sending-domains": "npx tsx scripts/audit-sending-domain-ownership.ts",
     "enrich:project-locations": "npx tsx scripts/enrich-project-locations.ts",
     "enrich:hubspot-cmp-lead-intelligence": "NODE_ENV=\"${NODE_ENV:-development}\" npx tsx scripts/enrich-hubspot-cmp-lead-intelligence.ts",
     "import:project-companies": "npx tsx scripts/import-project-companies.ts",

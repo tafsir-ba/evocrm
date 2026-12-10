@@ -14,7 +14,7 @@ import {
   createSendingDomain,
   deleteSendingDomain,
   findSendingDomainById,
-  findSendingDomainByName,
+  findSendingDomainOwner,
   findSendingDomainsByProviderDomainId,
   findSendingDomains,
   mapProviderDomainStatus,
@@ -47,6 +47,19 @@ function assertSenderEmailOnDomain(email: string, domain: string): void {
   }
 }
 
+export const DOMAIN_OWNED_BY_OTHER_WORKSPACE_MESSAGE =
+  "This domain is already used by another workspace. If you own it, contact support.";
+
+/**
+ * The single ownership rule for sending domains: a domain belongs to the
+ * workspace whose row for it was created first. Only the owner may send from
+ * it or remove it from the shared Resend account.
+ */
+async function isDomainOwnedByRow(domain: SendingDomainRecord): Promise<boolean> {
+  const owner = await findSendingDomainOwner(domain.domain);
+  return owner?.id === domain.id;
+}
+
 export async function listSendingDomainsForWorkspace(
   workspaceId: string,
 ): Promise<SendingDomainRecord[]> {
@@ -71,10 +84,15 @@ export async function createSendingDomainForWorkspace(
   userId: string,
   input: CreateSendingDomainInput,
 ): Promise<SendingDomainRecord> {
-  const existing = await findSendingDomainByName(workspaceId, input.domain);
+  const owner = await findSendingDomainOwner(input.domain);
 
-  if (existing) {
-    throw new AppError("CONFLICT", "This domain is already added to this workspace.");
+  if (owner) {
+    throw new AppError(
+      "CONFLICT",
+      owner.workspaceId === workspaceId
+        ? "This domain is already added to this workspace."
+        : DOMAIN_OWNED_BY_OTHER_WORKSPACE_MESSAGE,
+    );
   }
 
   const providerDomain = await createProviderDomain(input.domain);
@@ -242,10 +260,12 @@ export async function deleteSendingDomainForWorkspace(
     );
   }
 
-  try {
-    await deleteProviderDomain(domain.providerDomainId);
-  } catch {
-    // Domain may already be removed upstream; continue with local delete.
+  if (await isDomainOwnedByRow(domain)) {
+    try {
+      await deleteProviderDomain(domain.providerDomainId);
+    } catch {
+      // Domain may already be removed upstream; continue with local delete.
+    }
   }
 
   const deleted = await deleteSendingDomain(workspaceId, domainId);
@@ -278,10 +298,12 @@ export function listSenderEmailsForDomain(domain: SendingDomainRecord): string[]
   return [...candidates].sort();
 }
 
-export async function assertVerifiedSenderEmail(
+/**
+ * The domain a workspace may send from: its own, verified, and owned by it.
+ */
+export async function assertSendableDomain(
   workspaceId: string,
   sendingDomainId: string,
-  senderEmail: string,
 ): Promise<SendingDomainRecord> {
   const domain = await findSendingDomainById(workspaceId, sendingDomainId);
 
@@ -296,6 +318,19 @@ export async function assertVerifiedSenderEmail(
     );
   }
 
+  if (!(await isDomainOwnedByRow(domain))) {
+    throw new AppError("VALIDATION_ERROR", DOMAIN_OWNED_BY_OTHER_WORKSPACE_MESSAGE);
+  }
+
+  return domain;
+}
+
+export async function assertVerifiedSenderEmail(
+  workspaceId: string,
+  sendingDomainId: string,
+  senderEmail: string,
+): Promise<SendingDomainRecord> {
+  const domain = await assertSendableDomain(workspaceId, sendingDomainId);
   assertSenderEmailOnDomain(senderEmail, domain.domain);
   return domain;
 }
