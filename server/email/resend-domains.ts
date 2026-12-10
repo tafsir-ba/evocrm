@@ -47,12 +47,8 @@ function normalizeDomainName(domain: string): string {
   return domain.toLowerCase().trim();
 }
 
-const IMPORTABLE_PROVIDER_STATUSES = new Set([
-  "pending",
-  "verified",
-  "not_started",
-  "temporary_failure",
-]);
+export const DOMAIN_ALREADY_REGISTERED_MESSAGE =
+  "This domain is already registered and can't be added to this workspace. If you own it, contact support.";
 
 function isOtherAccountRegistrationError(error: ProviderError): boolean {
   const message = error?.message?.toLowerCase() ?? "";
@@ -62,7 +58,7 @@ function isOtherAccountRegistrationError(error: ProviderError): boolean {
   );
 }
 
-function shouldAttemptProviderImport(error: ProviderError): boolean {
+function isAlreadyRegisteredError(error: ProviderError): boolean {
   if (!error || (error.name ?? "").toLowerCase() !== "validation_error") {
     return false;
   }
@@ -73,10 +69,6 @@ function shouldAttemptProviderImport(error: ProviderError): boolean {
     message.includes("already exists") ||
     message.includes("domain already")
   );
-}
-
-function isImportableProviderStatus(status: string): boolean {
-  return IMPORTABLE_PROVIDER_STATUSES.has(status);
 }
 
 function mapProviderError(error: ProviderError, fallbackMessage: string): string {
@@ -94,10 +86,6 @@ function mapProviderError(error: ProviderError, fallbackMessage: string): string
 
   if (errorName === "not_found" || normalized.includes("not found")) {
     return "This sending domain could not be found. Please remove it and add it again.";
-  }
-
-  if (errorName === "validation_error" && isOtherAccountRegistrationError(error)) {
-    return "This domain is already registered in another Resend account. Use the correct Resend account or ask Resend support to release the domain.";
   }
 
   if (normalized.includes("not verified") || normalized.includes("domain_not_verified")) {
@@ -143,36 +131,19 @@ function providerAppError(
   return new AppError(fallbackCode, message);
 }
 
+/**
+ * Registers a brand-new domain with the shared Resend account. A domain that
+ * already exists there (created by another workspace, or out of band) is never
+ * imported: its DNS was proven by someone else, so reusing it would let this
+ * workspace send from, or later delete, a domain it never proved it controls.
+ */
 export async function createProviderDomain(domain: string): Promise<ProviderDomain> {
   const resend = getResendClient();
   const normalizedDomain = normalizeDomainName(domain);
   const result = await resend.domains.create({ name: normalizedDomain });
 
-  if ((result.error || !result.data) && shouldAttemptProviderImport(result.error)) {
-    const listResult = await resend.domains.list();
-    const existingDomain = listResult.error
-      ? null
-      : (listResult.data?.data ?? []).find(
-          (providerDomain) => normalizeDomainName(providerDomain.name) === normalizedDomain,
-        );
-
-    if (existingDomain) {
-      if (!isImportableProviderStatus(existingDomain.status)) {
-        throw new AppError(
-          "VALIDATION_ERROR",
-          "This domain exists in Resend but verification failed. Fix the DNS records in Resend, then try again.",
-        );
-      }
-
-      return getProviderDomain(existingDomain.id);
-    }
-
-    if (isOtherAccountRegistrationError(result.error)) {
-      throw new AppError(
-        "VALIDATION_ERROR",
-        mapProviderError(result.error, "Could not add this domain."),
-      );
-    }
+  if ((result.error || !result.data) && isAlreadyRegisteredError(result.error)) {
+    throw new AppError("CONFLICT", DOMAIN_ALREADY_REGISTERED_MESSAGE);
   }
 
   if (result.error || !result.data) {

@@ -192,23 +192,21 @@ export async function findSendingDomainById(
   return document ? toSendingDomainRecord(document as SendingDomainDocument) : null;
 }
 
-export async function findVerifiedSendingDomainById(
-  workspaceId: string,
-  domainId: string,
-): Promise<SendingDomainRecord | null> {
-  const domain = await findSendingDomainById(workspaceId, domainId);
-  return domain?.status === "verified" ? domain : null;
-}
-
-export async function findSendingDomainByName(
-  workspaceId: string,
+/**
+ * Cross-workspace on purpose: the shared Resend account holds one copy of each
+ * domain, so ownership is decided across all workspaces. The earliest row for a
+ * domain name is its owner.
+ */
+export async function findSendingDomainOwner(
   domain: string,
 ): Promise<SendingDomainRecord | null> {
   await connectDb();
 
-  const document = await SendingDomainModel.findOne(
-    withWorkspaceScope(workspaceId, { domain: domain.toLowerCase().trim() }),
-  ).lean();
+  const document = await SendingDomainModel.findOne({
+    domain: domain.toLowerCase().trim(),
+  })
+    .sort({ createdAt: 1, _id: 1 })
+    .lean();
 
   return document ? toSendingDomainRecord(document as SendingDomainDocument) : null;
 }

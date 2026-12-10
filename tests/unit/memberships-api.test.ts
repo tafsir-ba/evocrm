@@ -14,14 +14,10 @@ vi.mock("@/server/workspaces/require-workspace-api-access", () => ({
 
 vi.mock("@/server/services/memberships", () => ({
   listMembershipsForWorkspace: vi.fn(),
-  addMembershipToWorkspace: vi.fn(),
   updateMembershipInWorkspace: vi.fn(),
 }));
 
-import {
-  GET as getMemberships,
-  POST as postMembership,
-} from "@/app/api/workspaces/[workspaceSlug]/memberships/route";
+import * as membershipsRoute from "@/app/api/workspaces/[workspaceSlug]/memberships/route";
 import { PATCH as patchMembership } from "@/app/api/workspaces/[workspaceSlug]/memberships/[membershipId]/route";
 import { requireAuth } from "@/server/auth/require-auth";
 import { requireWorkspaceMemberApiAccess } from "@/server/workspaces/require-workspace-api-access";
@@ -81,7 +77,7 @@ describe("memberships API", () => {
       },
     ]);
 
-    const response = await getMemberships(
+    const response = await membershipsRoute.GET(
       new Request("http://localhost/api/workspaces/demo/memberships"),
       { params: Promise.resolve({ workspaceSlug: "demo" }) },
     );
@@ -92,33 +88,8 @@ describe("memberships API", () => {
     expect(body.data.canManage).toBe(true);
   });
 
-  it("requires users:manage for POST", async () => {
-    vi.mocked(requireAuth).mockResolvedValue({ user: { id: "user-1", email: "a@b.com" } });
-    vi.mocked(resolveWorkspace).mockResolvedValue({
-      id: "ws-1",
-      slug: "demo",
-      name: "Demo",
-      timezone: "UTC",
-      defaultCurrency: "USD",
-    });
-    vi.mocked(requireWorkspaceMemberApiAccess).mockRejectedValue(
-      new AppError("PERMISSION_DENIED", "Permission denied."),
-    );
-
-    const response = await postMembership(
-      new Request("http://localhost/api/workspaces/demo/memberships", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: "new@example.com",
-          roleId: "507f1f77bcf86cd799439011",
-        }),
-      }),
-      { params: Promise.resolve({ workspaceSlug: "demo" }) },
-    );
-
-    expect(response.status).toBe(403);
-    expect(requireWorkspaceMemberApiAccess).toHaveBeenCalledWith("demo", "users:manage");
+  it("has no endpoint that adds a member directly (invitations only)", () => {
+    expect("POST" in membershipsRoute).toBe(false);
   });
 
   it("requires users:manage for PATCH", async () => {

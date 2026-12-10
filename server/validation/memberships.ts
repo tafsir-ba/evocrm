@@ -11,14 +11,14 @@ const membershipStatusSchema = z.enum([
   "removed",
 ]);
 
-/** PATCH may only transition among these statuses; `invited` is reserved for a future invite flow. */
+/** PATCH may only transition among these statuses; people join only by accepting a workspace invitation. */
 const membershipUpdateStatusSchema = z.enum(["active", "suspended", "removed"]);
 
 export const membershipListQuerySchema = z.object({
   status: membershipStatusSchema.optional(),
 });
 
-export const createMembershipInputSchema = z.object({
+export const createWorkspaceInvitationInputSchema = z.object({
   email: z.string().trim().email().max(254),
   roleId: objectIdSchema,
 });
@@ -32,5 +32,7 @@ export const updateMembershipInputSchema = z
     message: "At least one field must be provided.",
   });
 
-export type CreateMembershipInput = z.infer<typeof createMembershipInputSchema>;
+export type CreateWorkspaceInvitationInput = z.infer<
+  typeof createWorkspaceInvitationInputSchema
+>;
 export type UpdateMembershipInput = z.infer<typeof updateMembershipInputSchema>;

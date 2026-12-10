@@ -12,19 +12,14 @@ import {
 } from "@/server/repositories/reassignment";
 import {
   createMembership,
-  findMembership,
   findMembershipByIdInWorkspace,
   findMembershipsForWorkspace,
-  reactivateMembership,
   updateMembership,
   type MembershipRecord,
 } from "@/server/repositories/memberships";
 import { findRoleByIdInWorkspace } from "@/server/repositories/roles";
-import { findUserByEmail, findUserById } from "@/server/repositories/users";
-import type {
-  CreateMembershipInput,
-  UpdateMembershipInput,
-} from "@/server/validation/memberships";
+import { findUserById } from "@/server/repositories/users";
+import type { UpdateMembershipInput } from "@/server/validation/memberships";
 
 export type MembershipListItem = {
   id: string;
@@ -83,67 +78,6 @@ export async function listMembershipsForWorkspace(
   return items.sort((left, right) =>
     (left.name ?? left.email).localeCompare(right.name ?? right.email),
   );
-}
-
-export async function addMembershipToWorkspace(input: {
-  workspaceId: string;
-  actorId: string;
-  data: CreateMembershipInput;
-}): Promise<MembershipListItem> {
-  await assertRoleBelongsToWorkspace(input.workspaceId, input.data.roleId);
-
-  const user = await findUserByEmail(input.data.email);
-
-  if (!user) {
-    throw new AppError(
-      "NOT_FOUND",
-      "No user account exists for this email. Email invitation delivery is not implemented yet.",
-    );
-  }
-
-  const existing = await findMembership(user.id, input.workspaceId);
-
-  if (existing && existing.status !== "removed") {
-    throw new AppError(
-      "CONFLICT",
-      "This user is already a member of this workspace.",
-    );
-  }
-
-  let membership: MembershipRecord;
-
-  if (existing?.status === "removed") {
-    membership = await reactivateMembership({
-      membershipId: existing.id,
-      workspaceId: input.workspaceId,
-      roleId: input.data.roleId,
-      invitedBy: input.actorId,
-    });
-  } else {
-    membership = await createMembership({
-      userId: user.id,
-      workspaceId: input.workspaceId,
-      roleId: input.data.roleId,
-      status: "active",
-      invitedBy: input.actorId,
-      joinedAt: new Date(),
-    });
-  }
-
-  await createAuditLog({
-    workspaceId: input.workspaceId,
-    actorId: input.actorId,
-    action: "membership.created",
-    entityType: "membership",
-    entityId: membership.id,
-    after: {
-      userId: membership.userId,
-      roleId: membership.roleId,
-      status: membership.status,
-    },
-  });
-
-  return toMembershipListItem(membership);
 }
 
 export async function updateMembershipInWorkspace(input: {

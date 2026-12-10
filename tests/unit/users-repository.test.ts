@@ -6,11 +6,11 @@ vi.mock("@/server/db/mongoose", () => ({
   connectDb: vi.fn(),
 }));
 
-const mockCreate = vi.fn();
+const mockFindOneAndUpdate = vi.fn();
 
 vi.mock("@/models/user", () => ({
   UserModel: {
-    create: (...args: unknown[]) => mockCreate(...args),
+    findOneAndUpdate: (...args: unknown[]) => mockFindOneAndUpdate(...args),
     findOne: vi.fn(),
     findById: vi.fn(),
     find: vi.fn(),
@@ -30,7 +30,7 @@ describe("users repository", () => {
   });
 
   it("maps Mongo duplicate key errors to CONFLICT", async () => {
-    mockCreate.mockRejectedValue({ code: 11000 });
+    mockFindOneAndUpdate.mockRejectedValue({ code: 11000 });
 
     await expect(
       createCredentialsUser({
@@ -43,17 +43,40 @@ describe("users repository", () => {
     });
   });
 
-  it("does not return passwordHash from createCredentialsUser", async () => {
-    mockCreate.mockResolvedValue({
-      toObject: () => ({
-        _id: { toString: () => "user-1" },
-        email: "qa@example.com",
-        name: "QA User",
-        authProvider: "credentials",
-        passwordHash: "$2a$12$hashedvalue",
-        createdAt: new Date(),
-        updatedAt: new Date(),
+  it("inserts only, never modifying an existing user with the same email", async () => {
+    mockFindOneAndUpdate.mockResolvedValue({
+      lastErrorObject: { updatedExisting: true },
+      value: { toObject: () => ({}) },
+    });
+
+    await expect(
+      createCredentialsUser({
+        email: "Owner@Example.com",
+        name: "Attacker",
+        passwordHash: "$2a$12$attackerhash",
       }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+
+    const [filter, update, options] = mockFindOneAndUpdate.mock.calls[0]!;
+    expect(filter).toEqual({ email: "owner@example.com" });
+    expect(Object.keys(update)).toEqual(["$setOnInsert"]);
+    expect(options).toMatchObject({ upsert: true });
+  });
+
+  it("does not return passwordHash from createCredentialsUser", async () => {
+    mockFindOneAndUpdate.mockResolvedValue({
+      lastErrorObject: { updatedExisting: false },
+      value: {
+        toObject: () => ({
+          _id: { toString: () => "user-1" },
+          email: "qa@example.com",
+          name: "QA User",
+          authProvider: "credentials",
+          passwordHash: "$2a$12$hashedvalue",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        }),
+      },
     });
 
     const user = await createCredentialsUser({
@@ -67,7 +90,7 @@ describe("users repository", () => {
   });
 
   it("rethrows non-duplicate errors from createCredentialsUser", async () => {
-    mockCreate.mockRejectedValue(
+    mockFindOneAndUpdate.mockRejectedValue(
       new AppError("INTERNAL_ERROR", "Database failed.", {
         expose: false,
       }),

@@ -6,6 +6,7 @@ import type { ImportEntityConfig, ImportContext } from "@/server/imports/import-
 import {
   isValidEmail,
   normalizeEmailValue,
+  resolveProjectId,
 } from "@/server/imports/import-normalizers";
 import type { ImportValidationResult } from "@/server/imports/import-validator";
 import { findImportRowResults } from "@/server/repositories/import-row-results";
@@ -19,11 +20,12 @@ import { findActiveLeadByEmailNormalized } from "@/server/repositories/leads";
 const BATCH_SIZE = 100;
 
 async function resolveExistingLeadIdForDuplicate(
-  workspaceId: string,
+  context: ImportContext,
   row: Record<string, unknown>,
 ): Promise<string | null> {
   const emailRaw = typeof row.email === "string" ? row.email : null;
-  const projectId = typeof row.projectId === "string" ? row.projectId : null;
+  // Error rows may still carry the raw cell (e.g. an unmatched project name).
+  const projectId = resolveProjectId(context.projectLookup, row.projectId);
   if (!emailRaw || !projectId) {
     return null;
   }
@@ -34,7 +36,7 @@ async function resolveExistingLeadIdForDuplicate(
   }
 
   const existing = await findActiveLeadByEmailNormalized(
-    workspaceId,
+    context.workspaceId,
     normalized,
     undefined,
     projectId,
@@ -85,7 +87,7 @@ export async function executeImportJob(
         const existingLeadId =
           entityConfig.entityType === "lead"
             ? await resolveExistingLeadIdForDuplicate(
-                context.workspaceId,
+                context,
                 rowResult.row,
               )
             : null;
@@ -127,7 +129,7 @@ export async function executeImportJob(
           const existingLeadId =
             entityConfig.entityType === "lead"
               ? await resolveExistingLeadIdForDuplicate(
-                  context.workspaceId,
+                  context,
                   rowResult.row,
                 )
               : null;

@@ -96,6 +96,7 @@ export async function buildImportContext(
     for (const item of dictionaryItems) {
       if (item.type !== type || !item.isActive) continue;
       registerImportLookupAliases(lookup, [item.label, item.key], item.id);
+      lookup.set(item.id, item.id);
     }
 
     dictionaryLookup.set(type, lookup);

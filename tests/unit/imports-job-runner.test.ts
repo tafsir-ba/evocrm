@@ -178,7 +178,7 @@ describe("executeImportJob idempotency", () => {
         actorId: "user-1",
         defaultCurrency: "EUR",
         dictionaryLookup: new Map(),
-        projectLookup: new Map(),
+        projectLookup: new Map([["proj-1", "proj-1"]]),
         memberLookup: new Map(),
         tagLookup: new Map(),
       },
@@ -214,5 +214,66 @@ describe("executeImportJob idempotency", () => {
         entityId: "lead-existing",
       }),
     ]);
+  });
+
+  it("reports an unmatched project name as a row error and keeps importing", async () => {
+    vi.mocked(findImportRowResults).mockResolvedValue([]);
+
+    const result = await executeImportJob(
+      job,
+      entityConfig,
+      {
+        workspaceId: "ws-1",
+        actorId: "user-1",
+        defaultCurrency: "EUR",
+        dictionaryLookup: new Map(),
+        projectLookup: new Map([["proj-1", "proj-1"]]),
+        memberLookup: new Map(),
+        tagLookup: new Map(),
+      },
+      {
+        summary: { totalRows: 2, validRows: 1, warningRows: 0, errorRows: 1 },
+        issues: [],
+        normalizedRows: [
+          {
+            rowNumber: 1,
+            rawRow: { email: "ben@example.com", projectId: "Nonexistent Tower" },
+            row: { email: "ben@example.com", projectId: "Nonexistent Tower" },
+            status: "error",
+            issues: [
+              {
+                rowNumber: 1,
+                field: "projectId",
+                message: 'Unknown project "Nonexistent Tower".',
+                severity: "error",
+              },
+            ],
+          },
+          {
+            rowNumber: 2,
+            rawRow: { email: "anna@example.com", projectId: "proj-1" },
+            row: { email: "anna@example.com", projectId: "proj-1" },
+            status: "valid",
+            issues: [],
+          },
+        ],
+      },
+      "valid_rows_only",
+    );
+
+    expect(findActiveLeadByEmailNormalized).not.toHaveBeenCalled();
+    expect(result.createdCount).toBe(1);
+    expect(result.skippedCount).toBe(1);
+    expect(result.rowResults[0]).toMatchObject({
+      rowNumber: 1,
+      status: "skipped",
+      entityId: null,
+      errors: [expect.objectContaining({ message: 'Unknown project "Nonexistent Tower".' })],
+    });
+    expect(updateImportJobExecution).toHaveBeenCalledWith(
+      "import-1",
+      "ws-1",
+      expect.objectContaining({ status: "completed_with_errors", createdCount: 1 }),
+    );
   });
 });
