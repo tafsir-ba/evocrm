@@ -112,4 +112,8 @@ export {
   ProjectInvitationModel,
   type ProjectInvitationDocument,
 } from "./project-invitation";
+export {
+  WorkspaceInvitationModel,
+  type WorkspaceInvitationDocument,
+} from "./workspace-invitation";
 

@@ -1,15 +1,8 @@
 import { handleRouteError, successResponse } from "@/server/api/responses";
 import { hasPermission } from "@/server/permissions/permissions";
-import { parseRequestOrThrow } from "@/server/validation/request";
 import { validateSearchParams } from "@/server/validation/request";
-import {
-  createMembershipInputSchema,
-  membershipListQuerySchema,
-} from "@/server/validation/memberships";
-import {
-  addMembershipToWorkspace,
-  listMembershipsForWorkspace,
-} from "@/server/services/memberships";
+import { membershipListQuerySchema } from "@/server/validation/memberships";
+import { listMembershipsForWorkspace } from "@/server/services/memberships";
 import { requireWorkspaceMemberApiAccess } from "@/server/workspaces/require-workspace-api-access";
 
 type RouteContext = {
@@ -41,31 +34,6 @@ export async function GET(request: Request, context: RouteContext) {
     });
 
     return successResponse({ memberships, canManage });
-  } catch (error) {
-    return handleRouteError(error);
-  }
-}
-
-export async function POST(request: Request, context: RouteContext) {
-  try {
-    const { workspaceSlug } = await context.params;
-    const { workspace, userId } = await requireWorkspaceMemberApiAccess(
-      workspaceSlug,
-      "users:manage",
-    );
-
-    const body = parseRequestOrThrow(
-      createMembershipInputSchema,
-      await request.json(),
-    );
-
-    const membership = await addMembershipToWorkspace({
-      workspaceId: workspace.id,
-      actorId: userId,
-      data: body,
-    });
-
-    return successResponse({ membership }, { status: 201 });
   } catch (error) {
     return handleRouteError(error);
   }

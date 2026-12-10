@@ -14,6 +14,7 @@ export function isProtectedAppPath(pathname: string): boolean {
     pathname.startsWith("/notes/") ||
     pathname.startsWith("/admin") ||
     pathname.startsWith("/invitations/accept") ||
+    pathname.startsWith("/invitations/workspace") ||
     pathname.startsWith("/api/me") ||
     pathname.startsWith("/api/workspaces") ||
     pathname.startsWith("/api/feedback") ||
