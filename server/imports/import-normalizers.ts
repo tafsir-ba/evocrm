@@ -168,10 +168,6 @@ export function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-export function isImportObjectId(value: string): boolean {
-  return /^[a-fA-F0-9]{24}$/.test(value);
-}
-
 export function compactLookupKey(value: string): string {
   return normalizeLookupKey(value).replace(/[^a-z0-9]/g, "");
 }
@@ -196,12 +192,9 @@ export function resolveLookupId(
     return undefined;
   }
 
+  // Lookups hold only the current workspace's records (keyed by id and by
+  // label), so an id from another workspace never resolves.
   const stringValue = String(value).trim();
-
-  if (isImportObjectId(stringValue)) {
-    return stringValue;
-  }
-
   const normalized = normalizeLookupKey(stringValue);
   return (
     lookup.get(stringValue) ??
@@ -224,10 +217,6 @@ export function finalizeImportLookupField(
 
   if (resolved) {
     return resolved;
-  }
-
-  if (isImportObjectId(stringValue)) {
-    return stringValue;
   }
 
   throw new AppError(

@@ -133,6 +133,24 @@ describe("import normalizers", () => {
     expect(compactLookupKey("Grosvenor Vistas")).toBe("grosvenorvistas");
   });
 
+  it("does not resolve an id that is not in this workspace's lookup", () => {
+    const ownProjectId = "507f1f77bcf86cd799439011";
+    const otherWorkspaceProjectId = "507f1f77bcf86cd799439099";
+    const projectLookup = new Map<string, string>([[ownProjectId, ownProjectId]]);
+    registerImportLookupAliases(projectLookup, ["Grosvenor Vistas"], ownProjectId);
+
+    expect(resolveProjectId(projectLookup, ownProjectId)).toBe(ownProjectId);
+    expect(resolveProjectId(projectLookup, otherWorkspaceProjectId)).toBeUndefined();
+    expect(() =>
+      finalizeImportLookupField(
+        otherWorkspaceProjectId,
+        resolveProjectId(projectLookup, otherWorkspaceProjectId),
+        "project",
+        "projectId",
+      ),
+    ).toThrow(`Unknown project "${otherWorkspaceProjectId}".`);
+  });
+
   it("throws a clear error for unknown lookup values", () => {
     const projectLookup = new Map<string, string>();
 
@@ -310,6 +328,7 @@ describe("import field configs", () => {
     const dictionaryLookup = new Map<string, Map<string, string>>();
     const statusLookup = new Map<string, string>();
     registerImportLookupAliases(statusLookup, ["New"], statusId);
+    statusLookup.set(statusId, statusId);
     dictionaryLookup.set("lead_status", statusLookup);
 
     const input = (await leadImportConfig.buildCreateInput(
