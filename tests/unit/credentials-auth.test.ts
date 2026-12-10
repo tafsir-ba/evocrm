@@ -5,7 +5,6 @@ import { AppError } from "@/server/errors";
 vi.mock("@/server/repositories/users", () => ({
   findUserWithPasswordByEmail: vi.fn(),
   createCredentialsUser: vi.fn(),
-  linkCredentialsToUser: vi.fn(),
 }));
 
 vi.mock("@/server/audit/create-audit-log", () => ({
@@ -15,11 +14,11 @@ vi.mock("@/server/audit/create-audit-log", () => ({
 import {
   createCredentialsUser,
   findUserWithPasswordByEmail,
-  linkCredentialsToUser,
 } from "@/server/repositories/users";
 import {
   hashPassword,
   registerCredentialsUser,
+  SIGNUP_EMAIL_UNAVAILABLE_MESSAGE,
   verifyCredentialsLogin,
   verifyPassword,
 } from "@/server/services/credentials-auth";
@@ -42,7 +41,6 @@ describe("credentials auth service", () => {
   });
 
   it("registerCredentialsUser normalizes email and hashes password", async () => {
-    vi.mocked(findUserWithPasswordByEmail).mockResolvedValue(null);
     vi.mocked(createCredentialsUser).mockResolvedValue({
       id: "user-1",
       email: "qa@example.com",
@@ -69,61 +67,44 @@ describe("credentials auth service", () => {
     );
   });
 
-  it("links password to an existing Google-only account", async () => {
-    vi.mocked(findUserWithPasswordByEmail).mockResolvedValue({
-      id: "user-1",
-      email: "qa@example.com",
-      authProvider: "google",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-    vi.mocked(linkCredentialsToUser).mockResolvedValue({
-      id: "user-1",
-      email: "qa@example.com",
-      name: "QA User",
-      authProvider: "google",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+  it("never sets a password on an existing Google-only account (takeover attempt)", async () => {
+    vi.mocked(createCredentialsUser).mockRejectedValue(
+      new AppError("CONFLICT", "An account with this email already exists."),
+    );
 
-    const user = await registerCredentialsUser({
+    await expect(
+      registerCredentialsUser({
+        name: "Attacker",
+        email: "Owner@Evo-Home.ch",
+        password: "AttackerPass123",
+        confirmPassword: "AttackerPass123",
+      }),
+    ).rejects.toMatchObject({ code: "CONFLICT", message: SIGNUP_EMAIL_UNAVAILABLE_MESSAGE });
+
+    // Signup only ever attempts an insert; there is no path that updates an existing user.
+    expect(createCredentialsUser).toHaveBeenCalledTimes(1);
+    expect(createCredentialsUser).toHaveBeenCalledWith(
+      expect.objectContaining({ email: "owner@evo-home.ch" }),
+    );
+    expect(findUserWithPasswordByEmail).not.toHaveBeenCalled();
+  });
+
+  it("returns the same response for password and Google-only accounts", async () => {
+    vi.mocked(createCredentialsUser).mockRejectedValue(
+      new AppError("CONFLICT", "An account with this email already exists."),
+    );
+    const input = {
       name: "QA User",
       email: "qa@example.com",
       password: "SecurePass123",
       confirmPassword: "SecurePass123",
-    });
+    };
 
-    expect(user.email).toBe("qa@example.com");
-    expect(linkCredentialsToUser).toHaveBeenCalledWith(
-      expect.objectContaining({
-        email: "qa@example.com",
-        name: "QA User",
-        passwordHash: expect.not.stringMatching("SecurePass123"),
-      }),
-    );
-    expect(createCredentialsUser).not.toHaveBeenCalled();
-  });
+    const first = await registerCredentialsUser(input).catch((error: AppError) => error);
+    const second = await registerCredentialsUser(input).catch((error: AppError) => error);
 
-  it("rejects signup when the email already has a password", async () => {
-    vi.mocked(findUserWithPasswordByEmail).mockResolvedValue({
-      id: "user-1",
-      email: "qa@example.com",
-      authProvider: "credentials",
-      passwordHash: await hashPassword("SecurePass123"),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-
-    await expect(
-      registerCredentialsUser({
-        name: "QA User",
-        email: "qa@example.com",
-        password: "SecurePass123",
-        confirmPassword: "SecurePass123",
-      }),
-    ).rejects.toMatchObject({
-      code: "CONFLICT",
-    });
+    expect(first).toMatchObject({ code: "CONFLICT", message: SIGNUP_EMAIL_UNAVAILABLE_MESSAGE });
+    expect(second).toMatchObject({ code: "CONFLICT", message: SIGNUP_EMAIL_UNAVAILABLE_MESSAGE });
   });
 
   it("verifyCredentialsLogin rejects wrong password without revealing existence", async () => {
@@ -196,11 +177,9 @@ describe("credentials auth service", () => {
     expect(user).not.toHaveProperty("passwordHash");
   });
 
-  it("maps duplicate key errors from createCredentialsUser to CONFLICT", async () => {
-    const { AppError: RepoAppError } = await import("@/server/errors");
-    vi.mocked(findUserWithPasswordByEmail).mockResolvedValue(null);
+  it("maps duplicate key errors from createCredentialsUser to the generic CONFLICT", async () => {
     vi.mocked(createCredentialsUser).mockRejectedValue(
-      new RepoAppError("CONFLICT", "An account with this email already exists."),
+      new AppError("CONFLICT", "An account with this email already exists."),
     );
 
     await expect(
@@ -210,28 +189,6 @@ describe("credentials auth service", () => {
         password: "SecurePass123",
         confirmPassword: "SecurePass123",
       }),
-    ).rejects.toMatchObject({
-      code: "CONFLICT",
-    });
-  });
-
-  it("registerCredentialsUser rejects duplicate credentials email", async () => {
-    vi.mocked(findUserWithPasswordByEmail).mockResolvedValue({
-      id: "user-1",
-      email: "qa@example.com",
-      authProvider: "credentials",
-      passwordHash: await hashPassword("SecurePass123"),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-
-    await expect(
-      registerCredentialsUser({
-        name: "QA User",
-        email: "qa@example.com",
-        password: "SecurePass123",
-        confirmPassword: "SecurePass123",
-      }),
-    ).rejects.toBeInstanceOf(AppError);
+    ).rejects.toMatchObject({ code: "CONFLICT", message: SIGNUP_EMAIL_UNAVAILABLE_MESSAGE });
   });
 });

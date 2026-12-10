@@ -101,14 +101,26 @@ export async function createCredentialsUser(input: {
   const email = input.email.toLowerCase().trim();
 
   try {
-    const document = await UserModel.create({
-      email,
-      name: input.name,
-      authProvider: "credentials",
-      passwordHash: input.passwordHash,
-    });
+    // $setOnInsert only: an existing user with this email is never modified,
+    // even where the unique email index is missing (autoIndex is off in production).
+    const result = await UserModel.findOneAndUpdate(
+      { email },
+      {
+        $setOnInsert: {
+          email,
+          name: input.name,
+          authProvider: "credentials",
+          passwordHash: input.passwordHash,
+        },
+      },
+      { upsert: true, new: true, includeResultMetadata: true, runValidators: true },
+    );
 
-    return toUserRecord(document.toObject() as UserDocument);
+    if (result.lastErrorObject?.updatedExisting || !result.value) {
+      throw new AppError("CONFLICT", "An account with this email already exists.");
+    }
+
+    return toUserRecord(result.value.toObject() as UserDocument);
   } catch (error) {
     if (isDuplicateKeyError(error)) {
       throw new AppError("CONFLICT", "An account with this email already exists.");
@@ -116,32 +128,6 @@ export async function createCredentialsUser(input: {
 
     throw error;
   }
-}
-
-export async function linkCredentialsToUser(input: {
-  email: string;
-  name?: string;
-  passwordHash: string;
-}): Promise<UserRecord> {
-  await connectDb();
-  const email = input.email.toLowerCase().trim();
-
-  const document = await UserModel.findOneAndUpdate(
-    { email },
-    {
-      $set: {
-        passwordHash: input.passwordHash,
-        ...(input.name ? { name: input.name } : {}),
-      },
-    },
-    { new: true, runValidators: true },
-  ).lean<UserDocument>();
-
-  if (!document) {
-    throw new AppError("NOT_FOUND", "User not found.");
-  }
-
-  return toUserRecord(document);
 }
 
 export async function upsertUserFromProvider(input: {
