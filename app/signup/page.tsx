@@ -4,6 +4,10 @@ import { AuthMethodDivider } from "@/components/auth/auth-method-divider";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { SignupForm } from "@/components/auth/signup-form";
 import { isGoogleAuthConfigured } from "@/auth.config";
+import {
+  isSameSiteCallbackPath,
+  resolvePostSignupPath,
+} from "@/lib/post-login-path";
 import { IconLogo } from "@/lib/icons";
 
 export const metadata = { title: "Create account — EvoHome CRM" };
@@ -14,11 +18,12 @@ type SignupPageProps = {
 
 export default async function SignupPage({ searchParams }: SignupPageProps) {
   const { callbackUrl } = await searchParams;
-  const redirectTo = callbackUrl ?? "/workspaces";
+  const redirectTo = resolvePostSignupPath(callbackUrl);
   const googleEnabled = isGoogleAuthConfigured();
-  const loginHref = callbackUrl
-    ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
-    : "/login";
+  const loginHref =
+    callbackUrl && isSameSiteCallbackPath(callbackUrl)
+      ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
+      : "/login";
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--color-canvas)] p-6 sm:p-10">

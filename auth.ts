@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 
 import { getAuthConfig } from "@/auth.config";
+import { resolveAuthRedirect } from "@/lib/post-login-path";
 import { resolveGoogleSignInUserId } from "@/server/auth/google-sign-in";
 import { resolveJwtSub } from "@/server/auth/resolve-jwt-sub";
 import { verifyCredentialsLogin } from "@/server/services/credentials-auth";
@@ -43,6 +44,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   callbacks: {
     ...authConfig.callbacks,
+    async redirect({ url, baseUrl }) {
+      return resolveAuthRedirect(url, baseUrl);
+    },
     async signIn({ user, account }) {
       if (!user.email) {
         return false;

@@ -24,6 +24,10 @@ describe("login page auth UI", () => {
     await user.click(screen.getByRole("button", { name: /continue with google/i }));
     expect(signIn).toHaveBeenCalledWith("google", { callbackUrl: "/" });
 
+    rerender(<GoogleSignInButton callbackUrl={"/\u005Cevil.com"} />);
+    await user.click(screen.getByRole("button", { name: /continue with google/i }));
+    expect(signIn).toHaveBeenCalledWith("google", { callbackUrl: "/" });
+
     rerender(<GoogleSignInButton callbackUrl="/invitations/workspace?token=abc" />);
     await user.click(screen.getByRole("button", { name: /continue with google/i }));
     expect(signIn).toHaveBeenCalledWith("google", {
@@ -46,6 +50,11 @@ describe("login page auth UI", () => {
     await user.type(screen.getByLabelText(/^password$/i), "password-long-1");
     await user.click(screen.getByRole("button", { name: /sign in with email/i }));
 
+    expect(push).toHaveBeenCalledWith("/");
+
+    push.mockClear();
+    rerender(<CredentialsLoginForm callbackUrl={"/\u005Cevil.com"} />);
+    await user.click(screen.getByRole("button", { name: /sign in with email/i }));
     expect(push).toHaveBeenCalledWith("/");
 
     push.mockClear();
