@@ -6,9 +6,10 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { DEFAULT_POST_LOGIN_PATH } from "@/lib/post-login-path";
 
 export function CredentialsLoginForm({
-  callbackUrl = "/workspaces",
+  callbackUrl = DEFAULT_POST_LOGIN_PATH,
 }: {
   callbackUrl?: string;
 }) {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { isGoogleAuthConfigured } from "@/auth.config";
+import { resolvePostLoginPath } from "@/lib/post-login-path";
 import { AuthMethodDivider } from "@/components/auth/auth-method-divider";
 import { CredentialsLoginForm } from "@/components/auth/credentials-login-form";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
@@ -23,7 +24,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { callbackUrl, error } = await searchParams;
-  const redirectTo = callbackUrl ?? "/workspaces";
+  const redirectTo = resolvePostLoginPath(callbackUrl);
   const googleEnabled = isGoogleAuthConfigured();
   const authErrorMessage = error
     ? (AUTH_ERROR_MESSAGES[error] ?? AUTH_ERROR_MESSAGES.Default)

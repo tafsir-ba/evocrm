@@ -4,23 +4,21 @@
  *
  * There is no flag on the workspace document, and existing rows must not be
  * rewritten. The slug is immutable (settings can rename a workspace, not its
- * slug) and is the identifier already used in URLs. The current names are
- * checked as well so a slug that picked up a uniqueness suffix still matches
- * the two operator workspaces named here.
+ * slug) and is the identifier already used in URLs. Only that slug decides.
+ * A later workspace that reuses an Evohome name gets a suffixed slug
+ * (`evo-crm-2`) and stays neutral.
  *
- * This is not a list of MongoDB ids.
+ * This is not a list of MongoDB ids, and the display name is not consulted.
  */
 const EVOHOME_WORKSPACE_SLUGS = new Set(["evo-crm", "evohome-admin-test"]);
 
-const EVOHOME_WORKSPACE_NAMES = new Set(["evo crm", "evohome admin test"]);
-
 export function isEvohomeWorkspace(workspace: {
   slug?: string | null;
+  /** Accepted so callers can pass a workspace record. Not used. */
   name?: string | null;
 }): boolean {
   const slug = workspace.slug?.trim().toLowerCase() ?? "";
-  const name = workspace.name?.trim().toLowerCase() ?? "";
-  return EVOHOME_WORKSPACE_SLUGS.has(slug) || EVOHOME_WORKSPACE_NAMES.has(name);
+  return EVOHOME_WORKSPACE_SLUGS.has(slug);
 }
 
 /**

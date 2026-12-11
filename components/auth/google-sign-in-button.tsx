@@ -3,9 +3,10 @@
 import { signIn } from "next-auth/react";
 
 import { IconGoogle } from "@/lib/icons";
+import { DEFAULT_POST_LOGIN_PATH } from "@/lib/post-login-path";
 
 export function GoogleSignInButton({
-  callbackUrl = "/workspaces",
+  callbackUrl = DEFAULT_POST_LOGIN_PATH,
 }: {
   callbackUrl?: string;
 }) {

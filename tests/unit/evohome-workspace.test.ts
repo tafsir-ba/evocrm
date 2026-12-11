@@ -6,34 +6,33 @@ import {
 } from "@/lib/evohome-workspace";
 
 describe("isEvohomeWorkspace", () => {
-  it("matches the operator workspaces by slug or current name", () => {
-    expect(isEvohomeWorkspace({ slug: "evo-crm", name: "Evo CRM" })).toBe(true);
-    expect(isEvohomeWorkspace({ slug: "evo-crm", name: "Renamed later" })).toBe(
-      true,
-    );
+  it("matches only the two operator slugs", () => {
+    expect(isEvohomeWorkspace({ slug: "evo-crm" })).toBe(true);
+    expect(isEvohomeWorkspace({ slug: "evohome-admin-test" })).toBe(true);
+    expect(isEvohomeWorkspace({ slug: "EVO-CRM" })).toBe(true);
+  });
+
+  it("keeps Evohome wording after a rename, because the slug does not change", () => {
+    expect(isEvohomeWorkspace({ slug: "evo-crm", name: "Renamed later" })).toBe(true);
     expect(
-      isEvohomeWorkspace({
-        slug: "evohome-admin-test",
-        name: "Evohome admin test",
-      }),
+      isEvohomeWorkspace({ slug: "evohome-admin-test", name: "Something else" }),
     ).toBe(true);
+  });
+
+  it("does not treat a reused Evohome name on a suffixed slug as Evohome", () => {
+    expect(isEvohomeWorkspace({ slug: "evo-crm-2", name: "Evo CRM" })).toBe(false);
     expect(
       isEvohomeWorkspace({
         slug: "evohome-admin-test-2",
         name: "Evohome admin test",
       }),
-    ).toBe(true);
-    expect(isEvohomeWorkspace({ slug: "EVO-CRM", name: "Other" })).toBe(true);
+    ).toBe(false);
   });
 
   it("does not treat a new customer workspace as Evohome", () => {
-    expect(
-      isEvohomeWorkspace({ slug: "north-agency", name: "North Agency" }),
-    ).toBe(false);
-    expect(isEvohomeWorkspace({ slug: "evohome-crm", name: "EvoHome CRM" })).toBe(
-      false,
-    );
-    expect(isEvohomeWorkspace({ slug: "", name: "" })).toBe(false);
+    expect(isEvohomeWorkspace({ slug: "north-agency" })).toBe(false);
+    expect(isEvohomeWorkspace({ slug: "evohome-crm" })).toBe(false);
+    expect(isEvohomeWorkspace({ slug: "" })).toBe(false);
   });
 });
 
