@@ -160,7 +160,13 @@ describe("DashboardPanel operator view", () => {
   });
 
   it("shows actionable counts with worklist links and existing follow-ups", async () => {
-    render(<DashboardPanel workspaceSlug="demo" workspaceTimezone="Europe/Zurich" />);
+    render(
+      <DashboardPanel
+        workspaceSlug="demo"
+        workspaceTimezone="Europe/Zurich"
+        evohomeWorkspace
+      />,
+    );
 
     expect(await screen.findByText("New leads")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^New leads/i })).toHaveAttribute(
@@ -201,6 +207,14 @@ describe("DashboardPanel operator view", () => {
     expect(screen.getByText("François Côté · AG-12")).toBeInTheDocument();
     expect(screen.queryByText("Live signal of leads")).not.toBeInTheDocument();
     expect(screen.queryByText("Properties by status")).not.toBeInTheDocument();
+  });
+
+  it("hides the CMP reconciliation card outside Evohome workspaces", async () => {
+    render(<DashboardPanel workspaceSlug="north-agency" workspaceTimezone="Europe/Zurich" />);
+
+    expect(await screen.findByText("New leads")).toBeInTheDocument();
+    expect(screen.queryByText("CMP source vs CRM membership")).not.toBeInTheDocument();
+    expect(screen.queryByText(/CMP source-cohort/)).not.toBeInTheDocument();
   });
 
   it("lets the operator switch the attention queue without inventing extra metrics", async () => {

@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
+
 import { AppShell } from "@/components/layout/app-shell";
 import { WorkspaceShellProvider } from "@/components/layout/workspace-shell-context";
+import {
+  isEvohomeWorkspace,
+  workspaceDocumentTitle,
+} from "@/lib/evohome-workspace";
 import { isPlatformAdminEmail } from "@/server/auth/platform-admin";
 import {
   getWorkspaceInitials,
@@ -12,12 +18,28 @@ type WorkspaceLayoutProps = {
   params: Promise<{ workspaceSlug: string }>;
 };
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ workspaceSlug: string }>;
+}): Promise<Metadata> {
+  const { workspaceSlug } = await params;
+  const access = await requireWorkspacePageAccess(workspaceSlug);
+
+  return {
+    title: workspaceDocumentTitle(
+      isEvohomeWorkspace(access.context.workspace),
+    ),
+  };
+}
+
 export default async function WorkspaceLayout({
   children,
   params,
 }: WorkspaceLayoutProps) {
   const { workspaceSlug } = await params;
   const access = await requireWorkspacePageAccess(workspaceSlug);
+  const evohomeWorkspace = isEvohomeWorkspace(access.context.workspace);
   const workspaces = await listActiveWorkspacesForUser(access.user.id);
 
   return (
@@ -37,6 +59,7 @@ export default async function WorkspaceLayout({
         })),
         permissionDenied: access.permissionDenied,
         isPlatformAdmin: isPlatformAdminEmail(access.user.email),
+        isEvohomeWorkspace: evohomeWorkspace,
       }}
     >
       <AppShell>{children}</AppShell>

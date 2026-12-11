@@ -250,6 +250,15 @@ describe("lead service", () => {
     expect(findLeadActivitySummaries).toHaveBeenCalledWith("ws-1", ["lead-1"]);
   });
 
+  it("returns not found when the lead id does not resolve", async () => {
+    vi.mocked(findLeadById).mockResolvedValue(null);
+
+    await expect(getLeadForWorkspace("ws-1", "not-an-id")).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      message: "Lead not found.",
+    });
+  });
+
   it("loads unpaginated leads when sorting by a derived column", async () => {
     vi.mocked(findLeads).mockResolvedValue({
       leads: [baseLead],

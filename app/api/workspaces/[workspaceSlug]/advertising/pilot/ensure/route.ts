@@ -1,4 +1,6 @@
 import { handleRouteError, successResponse } from "@/server/api/responses";
+import { isEvohomeWorkspace } from "@/lib/evohome-workspace";
+import { AppError } from "@/server/errors";
 import { ensurePilotGrowthCampaignForWorkspace } from "@/server/services/advertising-meta-sync";
 import { requireWorkspaceMemberApiAccess } from "@/server/workspaces/require-workspace-api-access";
 
@@ -14,6 +16,12 @@ export async function POST(_request: Request, context: RouteContext) {
       workspaceSlug,
       "advertising:create",
     );
+    if (!isEvohomeWorkspace(workspace)) {
+      throw new AppError(
+        "NOT_FOUND",
+        "Paid-ads pilot setup is not available for this workspace.",
+      );
+    }
     const growthCampaign = await ensurePilotGrowthCampaignForWorkspace({
       workspaceId: workspace.id,
       actorId: userId,

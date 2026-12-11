@@ -35,6 +35,7 @@ import {
 } from "@/app/api/workspaces/[workspaceSlug]/leads/[leadId]/project-memberships/[membershipId]/route";
 import { requireAuth } from "@/server/auth/require-auth";
 import { AppError } from "@/server/errors";
+import { getLeadForWorkspace } from "@/server/services/leads";
 import { requireWorkspaceApiAccess } from "@/server/workspaces/require-workspace-api-access";
 import {
   addLeadProjectMembership,
@@ -94,6 +95,9 @@ const params = Promise.resolve({
 describe("lead project membership API", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getLeadForWorkspace).mockResolvedValue({
+      id: "507f1f77bcf86cd799439011",
+    } as never);
   });
 
   it("lists memberships for lead:read", async () => {
@@ -106,6 +110,22 @@ describe("lead project membership API", () => {
 
     expect(response.status).toBe(200);
     expect(requireWorkspaceApiAccess).toHaveBeenCalledWith("demo", "lead:read");
+  });
+
+  it("returns not found for a malformed lead id", async () => {
+    authAs("lead:read");
+    vi.mocked(getLeadForWorkspace).mockRejectedValue(
+      new AppError("NOT_FOUND", "Lead not found."),
+    );
+
+    const response = await getMemberships(new Request("http://localhost/memberships"), {
+      params: Promise.resolve({ workspaceSlug: "demo", leadId: "not-an-id" }),
+    });
+
+    expect(response.status).toBe(404);
+    const payload = await response.json();
+    expect(payload.error.code).toBe("NOT_FOUND");
+    expect(listLeadProjectMemberships).not.toHaveBeenCalled();
   });
 
   it("rejects unauthorized membership writes", async () => {

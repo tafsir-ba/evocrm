@@ -1,5 +1,6 @@
 import { handleRouteError, successResponse } from "@/server/api/responses";
 import { assertAdvertisingEnabled } from "@/server/features/advertising";
+import { isEvohomeWorkspace } from "@/lib/evohome-workspace";
 import { getAdvertisingModuleStatus } from "@/server/services/advertising-status";
 import { requireWorkspaceMemberApiAccess } from "@/server/workspaces/require-workspace-api-access";
 
@@ -15,11 +16,16 @@ type RouteContext = {
 export async function GET(_request: Request, context: RouteContext) {
   try {
     const { workspaceSlug } = await context.params;
-    await requireWorkspaceMemberApiAccess(workspaceSlug, "advertising:read");
+    const { workspace } = await requireWorkspaceMemberApiAccess(
+      workspaceSlug,
+      "advertising:read",
+    );
     assertAdvertisingEnabled();
 
     return successResponse({
-      advertising: getAdvertisingModuleStatus(),
+      advertising: getAdvertisingModuleStatus({
+        evohomePilot: isEvohomeWorkspace(workspace),
+      }),
     });
   } catch (error) {
     return handleRouteError(error);

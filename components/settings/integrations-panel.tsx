@@ -14,6 +14,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Input, Label } from "@/components/ui/input";
 import { PermissionDenied } from "@/components/ui/permission-denied";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isEvohomeWorkspace } from "@/lib/evohome-workspace";
 import { IconGoogle } from "@/lib/icons";
 
 type IntegrationRecord = {
@@ -74,6 +75,7 @@ const TYPE_LABELS: Record<IntegrationRecord["type"], string> = {
 type IntegrationsPanelProps = {
   workspaceSlug: string;
   canUpdate: boolean;
+  evohomeWorkspace?: boolean;
 };
 
 const LOCKED_EXAMPLE_PAYLOAD = {
@@ -107,7 +109,13 @@ const SETUP_STEPS = [
   "Confirm the lead appears under the destination project and check Configure → logs.",
 ] as const;
 
-export function IntegrationsPanel({ workspaceSlug, canUpdate }: IntegrationsPanelProps) {
+export function IntegrationsPanel({
+  workspaceSlug,
+  canUpdate,
+  evohomeWorkspace,
+}: IntegrationsPanelProps) {
+  const evohome = evohomeWorkspace ?? isEvohomeWorkspace({ slug: workspaceSlug });
+  const destinationProjectLabel = evohome ? "Evohome project" : "Workspace project";
   const [integrations, setIntegrations] = useState<IntegrationRecord[]>([]);
   const [projects, setProjects] = useState<ProjectSelectorProject[]>([]);
   const [loading, setLoading] = useState(true);
@@ -424,7 +432,7 @@ export function IntegrationsPanel({ workspaceSlug, canUpdate }: IntegrationsPane
       }
       setHubspotMappings(payload.data.mappings as HubSpotProjectMappingRecord[]);
       setActionMessage(
-        `Loaded ${payload.data.hubspotProjectCount as number} HubSpot project(s). Map each to an Evohome project before any import.`,
+        `Loaded ${payload.data.hubspotProjectCount as number} HubSpot project(s). Map each to ${evohome ? "an Evohome project" : "a workspace project"} before any import.`,
       );
     } finally {
       setHubspotMappingsLoading(false);
@@ -975,7 +983,9 @@ export function IntegrationsPanel({ workspaceSlug, canUpdate }: IntegrationsPane
             HubSpot CRM
           </h2>
           <p className="text-[12.5px] text-[var(--color-ink-muted)] mt-0.5">
-            Connect a HubSpot Private App so new contacts create Evohome leads automatically.
+            {evohome
+              ? "Connect a HubSpot Private App so new contacts create Evohome leads automatically."
+              : "Connect a HubSpot Private App so new contacts create leads in this workspace automatically."}
           </p>
         </div>
 
@@ -986,7 +996,10 @@ export function IntegrationsPanel({ workspaceSlug, canUpdate }: IntegrationsPane
               In HubSpot: create a Private App with contacts, companies, and projects read scopes.
             </li>
             <li>Copy the access token and Hub ID (portal ID). Client secret is optional for now.</li>
-            <li>Paste them below and choose a fallback Evohome project.</li>
+            <li>
+              Paste them below and choose a{" "}
+              {evohome ? "fallback Evohome project" : "fallback workspace project"}.
+            </li>
             <li>
               After connect: run the capability probe, refresh HubSpot projects, and map each source
               project explicitly. Historical import and live webhooks are not enabled in this step.
@@ -1203,7 +1216,7 @@ export function IntegrationsPanel({ workspaceSlug, canUpdate }: IntegrationsPane
           <Card padded={false}>
             <div className="px-5 py-4 border-b border-[var(--color-line)]">
               <h4 className="text-[14px] font-semibold text-[var(--color-ink)]">
-                HubSpot project → Evohome project mapping
+                HubSpot project → {destinationProjectLabel} mapping
               </h4>
               <p className="text-[12.5px] text-[var(--color-ink-muted)] mt-1">
                 Explicit mapping only. No auto-create. Import stays blocked until Phase 2–3.
@@ -1244,7 +1257,9 @@ export function IntegrationsPanel({ workspaceSlug, canUpdate }: IntegrationsPane
                     {canUpdate && (
                       <div className="flex flex-wrap items-end gap-2">
                         <div className="min-w-[220px] flex-1">
-                          <Label htmlFor={`map-${mapping.hubspotProjectId}`}>Evohome project</Label>
+                          <Label htmlFor={`map-${mapping.hubspotProjectId}`}>
+                            {destinationProjectLabel}
+                          </Label>
                           <ProjectSelector
                             id={`map-${mapping.hubspotProjectId}`}
                             projects={projects}

@@ -1,6 +1,7 @@
 import { GrowthCampaignOverviewPanel } from "@/components/advertising/growth-campaign-overview-panel";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { isAdvertisingEnabled } from "@/lib/advertising-feature";
+import { isEvohomeWorkspace } from "@/lib/evohome-workspace";
 import { AppError } from "@/server/errors";
 import { hasPermission } from "@/server/permissions/permissions";
 import { requireProjectAccess } from "@/server/permissions/require-project-access";
@@ -8,7 +9,7 @@ import { requireWorkspacePageAccess } from "@/server/workspaces/require-workspac
 
 type Params = Promise<{ workspaceSlug: string; projectId: string }>;
 
-export const metadata = { title: "Paid ads — Project — EvoHome CRM" };
+export const metadata = { title: "Paid ads — Project" };
 
 export default async function ProjectPaidAdsPage({ params }: { params: Params }) {
   const { workspaceSlug, projectId } = await params;
@@ -79,6 +80,7 @@ export default async function ProjectPaidAdsPage({ params }: { params: Params })
       <GrowthCampaignOverviewPanel
         workspaceSlug={workspaceSlug}
         projectId={projectId}
+        evohomeWorkspace={isEvohomeWorkspace(access.context.workspace)}
       />
     </PageContainer>
   );

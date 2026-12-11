@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { ComponentShowcase } from "@/components/states/component-showcase";
 
 export const metadata = {
-  title: "UI states — EvoHome CRM",
+  title: "UI states",
   robots: { index: false, follow: false },
 };
 

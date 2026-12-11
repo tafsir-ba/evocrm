@@ -17,7 +17,7 @@ import { workspacePath } from "@/lib/workspace-paths";
 type Params = Promise<{ workspaceSlug: string }>;
 type SearchParams = Promise<{ projectId?: string; returnTo?: string }>;
 
-export const metadata = { title: "New lead — EvoHome CRM" };
+export const metadata = { title: "New lead" };
 
 export default async function NewLeadPage({
   params,

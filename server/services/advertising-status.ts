@@ -42,12 +42,15 @@ export type AdvertisingModuleStatus = {
 
 export function getAdvertisingModuleStatus(options?: {
   requireEnabled?: boolean;
+  /** Defaults to the Evohome pilot wording so existing callers stay unchanged. */
+  evohomePilot?: boolean;
 }): AdvertisingModuleStatus {
   if (options?.requireEnabled) {
     assertAdvertisingEnabled();
   }
 
   const enabled = isAdvertisingEnabled();
+  const evohomePilot = options?.evohomePilot !== false;
 
   return {
     enabled,
@@ -55,15 +58,23 @@ export function getAdvertisingModuleStatus(options?: {
       ? "Paid ads tools are turned on for this workspace."
       : "Paid ads tools are turned off for now.",
     nextStepHint: enabled
-      ? "Open Settings → Paid ads to connect Meta for the Satigny duplex pilot (read only)."
-      : "Ask a workspace admin to turn on advertising when the Satigny pilot starts.",
+      ? evohomePilot
+        ? "Open Settings → Paid ads to connect Meta for the Satigny duplex pilot (read only)."
+        : "Open Settings → Paid ads to connect Meta (read only)."
+      : evohomePilot
+        ? "Ask a workspace admin to turn on advertising when the Satigny pilot starts."
+        : "Ask a workspace admin to turn on advertising.",
     defaults: {
       readPilotPlatforms: ADVERTISING_DEFAULTS.readPilotPlatforms,
       attributionPolicyV1: ADVERTISING_DEFAULTS.attributionPolicyV1,
       mediaStorage: ADVERTISING_DEFAULTS.mediaStorage.provider,
       consentMarketsFirst: ADVERTISING_DEFAULTS.consent.marketsFirst,
-      pilotProjectReference: ADVERTISING_DEFAULTS.pilotSelection.projectReference,
-      pilotMarketLabel: ADVERTISING_DEFAULTS.pilotSelection.marketLabel,
+      pilotProjectReference: evohomePilot
+        ? ADVERTISING_DEFAULTS.pilotSelection.projectReference
+        : "",
+      pilotMarketLabel: evohomePilot
+        ? ADVERTISING_DEFAULTS.pilotSelection.marketLabel
+        : "",
     },
     approvalSubjectsRequiringHuman: ADVERTISING_HUMAN_APPROVAL_REQUIRED,
     jobConventions: {

@@ -5,7 +5,7 @@ import { requireWorkspacePageAccess } from "@/server/workspaces/require-workspac
 
 type Params = Promise<{ workspaceSlug: string; campaignId: string }>;
 
-export const metadata = { title: "Newsletter — EvoHome CRM" };
+export const metadata = { title: "Newsletter" };
 
 export default async function EditNewsletterPage({ params }: { params: Params }) {
   const { workspaceSlug, campaignId } = await params;

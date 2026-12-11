@@ -71,6 +71,36 @@ function renderSidebar() {
 }
 
 describe("app shell navigation", () => {
+  it("shows the workspace name instead of EvoHome for a customer workspace", () => {
+    renderSidebar();
+
+    expect(
+      screen.getByRole("link", { name: (name) => name === "Demo Workspace" }),
+    ).toHaveAttribute("href", "/w/demo-workspace/dashboard");
+    expect(screen.queryByText("EvoHome")).not.toBeInTheDocument();
+  });
+
+  it("keeps the EvoHome wordmark for an Evohome workspace", () => {
+    render(
+      <WorkspaceShellProvider
+        value={{
+          ...shellValue,
+          workspace: {
+            ...shellValue.workspace,
+            name: "Evo CRM",
+            slug: "evo-crm",
+            initials: "EC",
+          },
+        }}
+      >
+        <Sidebar />
+      </WorkspaceShellProvider>,
+    );
+
+    expect(screen.getByRole("link", { name: "EvoHome CRM" })).toBeInTheDocument();
+    expect(screen.getByText("EvoHome")).toBeInTheDocument();
+  });
+
   it("renders only V1 primary navigation links", () => {
     renderSidebar();
 

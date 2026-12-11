@@ -75,7 +75,22 @@ describe("advertising feature flag", () => {
     expect(status.enabled).toBe(false);
     expect(status.summary).toMatch(/turned off/i);
     expect(status.nextStepHint.length).toBeGreaterThan(10);
+    expect(status.nextStepHint).toMatch(/Satigny pilot/i);
     expect(status.phase0Guarantees.noPlatformNetworkCalls).toBe(true);
+  });
+
+  it("drops Satigny wording for a customer workspace", () => {
+    delete process.env.ADVERTISING_ENABLED;
+    const status = getAdvertisingModuleStatus({ evohomePilot: false });
+    expect(status.nextStepHint).not.toMatch(/Satigny/i);
+    expect(status.summary).toMatch(/turned off/i);
+
+    process.env.ADVERTISING_ENABLED = "true";
+    const enabled = getAdvertisingModuleStatus({ evohomePilot: false });
+    expect(enabled.nextStepHint).toMatch(/connect Meta/i);
+    expect(enabled.nextStepHint).not.toMatch(/Satigny/i);
+    expect(enabled.defaults.pilotProjectReference).toBe("");
+    expect(enabled.defaults.pilotMarketLabel).toBe("");
   });
 });
 

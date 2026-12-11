@@ -118,4 +118,18 @@ describe("AdvertisingSettingsPanel Connect Meta setup help", () => {
       screen.getByRole("button", { name: /Yes, use practice data/i }),
     ).toBeInTheDocument();
   });
+
+  it("hides the Satigny pilot from a customer workspace", async () => {
+    render(
+      <AdvertisingSettingsPanel
+        workspaceSlug="north-agency"
+        canConnect
+        canCreate
+      />,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Connect Meta" })).toBeInTheDocument();
+    expect(screen.queryByText(/Satigny/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Satigny/i })).not.toBeInTheDocument();
+  });
 });

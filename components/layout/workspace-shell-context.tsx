@@ -32,6 +32,8 @@ export type WorkspaceShellContextValue = {
   }>;
   permissionDenied?: boolean;
   isPlatformAdmin?: boolean;
+  /** Operator workspaces keep EvoHome wording. Omitted → derived from slug and name. */
+  isEvohomeWorkspace?: boolean;
 };
 
 const WorkspaceShellContext = createContext<WorkspaceShellContextValue | null>(

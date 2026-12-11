@@ -10,7 +10,7 @@ import { requireWorkspacePageAccess } from "@/server/workspaces/require-workspac
 
 type Params = Promise<{ workspaceSlug: string; projectId: string }>;
 
-export const metadata = { title: "Leads — Project — EvoHome CRM" };
+export const metadata = { title: "Leads — Project" };
 
 async function isLeadEnrichmentEnabled(workspaceId: string): Promise<boolean> {
   try {

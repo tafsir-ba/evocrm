@@ -39,14 +39,16 @@ export function suggestProjectNameFromImportValue(value: string): string {
     .replace(/([a-z])([A-Z])/g, "$1 $2");
 
   if (/\s/.test(withSpaces)) {
-    return withSpaces
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join(" ");
+    return withSpaces.split(/\s+/).filter(Boolean).join(" ");
   }
 
-  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+  return trimmed;
+}
+
+/** "1 row" / "3 rows". Zero uses the plural. */
+export function formatImportRowCount(count: number): string {
+  const noun = count === 1 ? "row" : "rows";
+  return `${count.toLocaleString()} ${noun}`;
 }
 
 export function suggestProjectReferenceFromImportValue(value: string): string {

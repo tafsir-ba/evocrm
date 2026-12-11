@@ -2,12 +2,13 @@ import Link from "next/link";
 
 import { IntegrationsPanel } from "@/components/settings/integrations-panel";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
+import { isEvohomeWorkspace } from "@/lib/evohome-workspace";
 import { hasPermission } from "@/server/permissions/permissions";
 import { requireWorkspacePageAccess } from "@/server/workspaces/require-workspace-page-access";
 
 type Params = Promise<{ workspaceSlug: string }>;
 
-export const metadata = { title: "Integrations — Settings — EvoHome CRM" };
+export const metadata = { title: "Integrations — Settings" };
 
 export default async function SettingsIntegrationsPage({
   params,
@@ -45,7 +46,11 @@ export default async function SettingsIntegrationsPage({
           </Link>
         }
       />
-      <IntegrationsPanel workspaceSlug={workspaceSlug} canUpdate={canUpdate} />
+      <IntegrationsPanel
+        workspaceSlug={workspaceSlug}
+        canUpdate={canUpdate}
+        evohomeWorkspace={isEvohomeWorkspace(access.context.workspace)}
+      />
     </PageContainer>
   );
 }

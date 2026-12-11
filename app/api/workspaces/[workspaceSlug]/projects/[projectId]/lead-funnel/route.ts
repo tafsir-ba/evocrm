@@ -1,6 +1,8 @@
 import { handleRouteError, successResponse } from "@/server/api/responses";
 import type { LeadFunnelDateRange } from "@/lib/lead-funnel-metrics";
+import { AppError } from "@/server/errors";
 import { requireProjectAccess } from "@/server/permissions/require-project-access";
+import { findProjectById } from "@/server/repositories/projects";
 import { getProjectLeadFunnel } from "@/server/services/lead-funnel";
 import { requireWorkspaceApiAccess } from "@/server/workspaces/require-workspace-api-access";
 
@@ -24,6 +26,11 @@ export async function GET(request: Request, context: RouteContext) {
     );
 
     await requireProjectAccess(workspace.id, userId, projectId, "project:read");
+
+    const project = await findProjectById(workspace.id, projectId);
+    if (!project) {
+      throw new AppError("NOT_FOUND", "Project not found.");
+    }
 
     const url = new URL(request.url);
     const range = parseRange(url.searchParams.get("range"));

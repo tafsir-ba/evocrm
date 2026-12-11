@@ -147,11 +147,18 @@ describe("leads repository", () => {
     const lean = vi.fn().mockResolvedValue(null);
     vi.mocked(LeadModel.findOne).mockReturnValue({ lean } as never);
 
-    await findLeadById("ws-1", "lead-1");
+    await findLeadById("ws-1", "507f1f77bcf86cd799439011");
 
     expect(LeadModel.findOne).toHaveBeenCalledWith({
       workspaceId: "ws-1",
-      _id: "lead-1",
+      _id: "507f1f77bcf86cd799439011",
     });
+  });
+
+  it("returns null for a malformed lead id without querying", async () => {
+    const lead = await findLeadById("ws-1", "not-an-id");
+
+    expect(lead).toBeNull();
+    expect(LeadModel.findOne).not.toHaveBeenCalled();
   });
 });
