@@ -3,11 +3,12 @@ import { Suspense } from "react";
 import { DashboardPanel } from "@/components/dashboard/dashboard-panel";
 import { PageContainer } from "@/components/layout/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isEvohomeWorkspace } from "@/lib/evohome-workspace";
 import { requireWorkspacePageAccess } from "@/server/workspaces/require-workspace-page-access";
 
 type Params = Promise<{ workspaceSlug: string }>;
 
-export const metadata = { title: "Dashboard — EvoHome CRM" };
+export const metadata = { title: "Dashboard" };
 
 export default async function DashboardPage({ params }: { params: Params }) {
   const { workspaceSlug } = await params;
@@ -40,6 +41,7 @@ export default async function DashboardPage({ params }: { params: Params }) {
         <DashboardPanel
           workspaceSlug={workspaceSlug}
           workspaceTimezone={access.context.workspace.timezone}
+          evohomeWorkspace={isEvohomeWorkspace(access.context.workspace)}
         />
       </Suspense>
     </PageContainer>

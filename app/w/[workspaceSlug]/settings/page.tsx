@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { isAdvertisingEnabled } from "@/lib/advertising-feature";
+import { isEvohomeWorkspace } from "@/lib/evohome-workspace";
 import {
   IconBuilding,
   IconChart,
@@ -28,7 +29,7 @@ import { requireWorkspacePageAccess } from "@/server/workspaces/require-workspac
 
 type Params = Promise<{ workspaceSlug: string }>;
 
-export const metadata = { title: "Settings — EvoHome CRM" };
+export const metadata = { title: "Settings" };
 
 export default async function SettingsPage({ params }: { params: Params }) {
   const { workspaceSlug } = await params;
@@ -36,6 +37,7 @@ export default async function SettingsPage({ params }: { params: Params }) {
   const workspace = access.context.workspace;
   const permissions = access.context.membership.role.permissions;
   const canBilling = hasPermission(permissions, "billing:manage");
+  const evohomeWorkspace = isEvohomeWorkspace(workspace);
 
   const dictionaries = access.permissionDenied
     ? []
@@ -115,7 +117,9 @@ export default async function SettingsPage({ params }: { params: Params }) {
     {
       key: "advertising",
       label: "Paid ads",
-      desc: "Connect Meta and refresh read-only ads for the Satigny pilot",
+      desc: evohomeWorkspace
+        ? "Connect Meta and refresh read-only ads for the Satigny pilot"
+        : "Connect Meta and refresh read-only ads",
       Icon: IconChart,
       href: "advertising",
       visible: isAdvertisingEnabled(),

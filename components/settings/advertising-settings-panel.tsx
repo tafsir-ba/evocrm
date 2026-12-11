@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Input, Label } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { META_READ_ONLY_SCOPES } from "@/lib/advertising-constants";
+import { isEvohomeWorkspace } from "@/lib/evohome-workspace";
 import {
   META_CONNECT_DEFAULT_PATH,
   META_CONNECT_NEVER_SHARE,
@@ -33,13 +34,16 @@ type AdvertisingSettingsPanelProps = {
   workspaceSlug: string;
   canConnect: boolean;
   canCreate: boolean;
+  evohomeWorkspace?: boolean;
 };
 
 export function AdvertisingSettingsPanel({
   workspaceSlug,
   canConnect,
   canCreate,
+  evohomeWorkspace,
 }: AdvertisingSettingsPanelProps) {
+  const evohome = evohomeWorkspace ?? isEvohomeWorkspace({ slug: workspaceSlug });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [connections, setConnections] = useState<Connection[]>([]);
@@ -214,8 +218,9 @@ export function AdvertisingSettingsPanel({
           Paid ads (read only)
         </h2>
         <p className="text-[13px] text-[var(--color-ink-muted)] mt-1 max-w-2xl">
-          Connect Meta to view ad accounts for the Satigny duplex pilot in Geneva.
-          You can look at results — you cannot publish or change spend from here yet.
+          {evohome
+            ? "Connect Meta to view ad accounts for the Satigny duplex pilot in Geneva. You can look at results — you cannot publish or change spend from here yet."
+            : "Connect Meta to view ad accounts. You can look at results — you cannot publish or change spend from here yet."}
         </p>
       </div>
 
@@ -226,23 +231,27 @@ export function AdvertisingSettingsPanel({
         </p>
       ) : null}
 
-      <section className="rounded-xl border border-[var(--color-line)] bg-white p-5 space-y-3">
-        <h3 className="text-[14px] font-semibold">1. Prepare Satigny plan</h3>
-        <p className="text-[12.5px] text-[var(--color-ink-muted)]">
-          Creates a Growth Campaign locked to project <strong>Satigny duplex</strong>{" "}
-          (Geneva, Switzerland).
-        </p>
-        <Button
-          type="button"
-          disabled={!canCreate || busy}
-          onClick={() => void ensurePilot()}
-        >
-          Set up Satigny paid-ads plan
-        </Button>
-      </section>
+      {evohome ? (
+        <section className="rounded-xl border border-[var(--color-line)] bg-white p-5 space-y-3">
+          <h3 className="text-[14px] font-semibold">1. Prepare Satigny plan</h3>
+          <p className="text-[12.5px] text-[var(--color-ink-muted)]">
+            Creates a Growth Campaign locked to project <strong>Satigny duplex</strong>{" "}
+            (Geneva, Switzerland).
+          </p>
+          <Button
+            type="button"
+            disabled={!canCreate || busy}
+            onClick={() => void ensurePilot()}
+          >
+            Set up Satigny paid-ads plan
+          </Button>
+        </section>
+      ) : null}
 
       <section className="rounded-xl border border-[var(--color-line)] bg-white p-5 space-y-4">
-        <h3 className="text-[14px] font-semibold">2. Connect Meta</h3>
+        <h3 className="text-[14px] font-semibold">
+          {evohome ? "2. Connect Meta" : "Connect Meta"}
+        </h3>
         <p className="text-[12.5px] text-[var(--color-ink-muted)]">
           Connect with a view-only Meta access key (Meta calls this a token), or use
           practice data to explore with sample ads (no live Meta calls).

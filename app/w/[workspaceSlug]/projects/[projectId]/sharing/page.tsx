@@ -8,7 +8,7 @@ import { AppError } from "@/server/errors";
 
 type Params = Promise<{ workspaceSlug: string; projectId: string }>;
 
-export const metadata = { title: "Share project — EvoHome CRM" };
+export const metadata = { title: "Share project" };
 
 export default async function ProjectSharingPage({ params }: { params: Params }) {
   if (!PROJECT_SHARING_ENABLED) {

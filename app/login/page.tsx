@@ -1,6 +1,10 @@
 import Link from "next/link";
 
 import { isGoogleAuthConfigured } from "@/auth.config";
+import {
+  isSameSiteCallbackPath,
+  resolvePostLoginPath,
+} from "@/lib/post-login-path";
 import { AuthMethodDivider } from "@/components/auth/auth-method-divider";
 import { CredentialsLoginForm } from "@/components/auth/credentials-login-form";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
@@ -23,7 +27,11 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { callbackUrl, error } = await searchParams;
-  const redirectTo = callbackUrl ?? "/workspaces";
+  const redirectTo = resolvePostLoginPath(callbackUrl);
+  const signupHref =
+    callbackUrl && isSameSiteCallbackPath(callbackUrl)
+      ? `/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`
+      : "/signup";
   const googleEnabled = isGoogleAuthConfigured();
   const authErrorMessage = error
     ? (AUTH_ERROR_MESSAGES[error] ?? AUTH_ERROR_MESSAGES.Default)
@@ -128,11 +136,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <p className="text-[12.5px] text-[var(--color-ink-muted)] mt-6 text-center">
             New to EvoHome?{" "}
             <Link
-              href={
-                callbackUrl
-                  ? `/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`
-                  : "/signup"
-              }
+              href={signupHref}
               className="text-[var(--color-brand-700)] hover:underline focus-ring rounded"
             >
               Create an account

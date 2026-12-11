@@ -138,11 +138,14 @@ function ownerName(user: { name: string | null; email: string } | null | undefin
 type DashboardPanelProps = {
   workspaceSlug: string;
   workspaceTimezone: string;
+  /** CMP reconciliation is an Evohome operator card. */
+  evohomeWorkspace?: boolean;
 };
 
 export function DashboardPanel({
   workspaceSlug,
   workspaceTimezone,
+  evohomeWorkspace = false,
 }: DashboardPanelProps) {
   const projectId = useWorkspaceProjectFilter();
   const [data, setData] = useState<DashboardData | null>(null);
@@ -619,7 +622,7 @@ export function DashboardPanel({
             </Card>
           </div>
 
-          {data.summary.cmpReconciliation ? (
+          {evohomeWorkspace && data.summary.cmpReconciliation ? (
             <Card className="!p-3">
               <CardHeader
                 density="compact"

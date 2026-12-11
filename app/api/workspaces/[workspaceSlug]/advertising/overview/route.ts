@@ -1,4 +1,5 @@
 import { handleRouteError, successResponse } from "@/server/api/responses";
+import { isEvohomeWorkspace } from "@/lib/evohome-workspace";
 import { getGrowthCampaignOverviewForWorkspace } from "@/server/services/advertising-meta-sync";
 import { requireWorkspaceMemberApiAccess } from "@/server/workspaces/require-workspace-api-access";
 import { validateSearchParams } from "@/server/validation/request";
@@ -27,6 +28,7 @@ export async function GET(request: Request, context: RouteContext) {
     const overview = await getGrowthCampaignOverviewForWorkspace({
       workspaceId: workspace.id,
       projectId: query.data.projectId,
+      evohomePilot: isEvohomeWorkspace(workspace),
     });
     return successResponse({ overview });
   } catch (error) {

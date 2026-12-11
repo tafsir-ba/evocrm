@@ -6,9 +6,13 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import {
+  DEFAULT_POST_LOGIN_PATH,
+  resolvePostLoginPath,
+} from "@/lib/post-login-path";
 
 export function CredentialsLoginForm({
-  callbackUrl = "/workspaces",
+  callbackUrl = DEFAULT_POST_LOGIN_PATH,
 }: {
   callbackUrl?: string;
 }) {
@@ -35,7 +39,7 @@ export function CredentialsLoginForm({
         return;
       }
 
-      router.push(callbackUrl);
+      router.push(resolvePostLoginPath(callbackUrl));
       router.refresh();
     } catch {
       setError("Invalid email or password.");

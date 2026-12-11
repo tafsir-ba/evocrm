@@ -416,6 +416,10 @@ export async function findLeadById(
   workspaceId: string,
   leadId: string,
 ): Promise<LeadRecord | null> {
+  if (!mongoose.isValidObjectId(leadId)) {
+    return null;
+  }
+
   await connectDb();
   const document = await LeadModel.findOne(
     withWorkspaceScope(workspaceId, { _id: leadId }),

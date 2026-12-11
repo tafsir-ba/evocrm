@@ -12,10 +12,35 @@ type RouteContext = {
   params: Promise<{ workspaceSlug: string }>;
 };
 
+function isMultipartForm(request: Request): boolean {
+  const contentType = request.headers.get("content-type") ?? "";
+  return contentType.toLowerCase().includes("multipart/form-data");
+}
+
 export async function POST(request: Request, context: RouteContext) {
   try {
     const { workspaceSlug } = await context.params;
-    const formData = await request.formData();
+    // Membership and an import permission are checked before the body is read.
+    // The entity-specific permission is checked again once the form is parsed.
+    await requireWorkspaceApiAccess(workspaceSlug, ["lead:create", "property:create"]);
+
+    if (!isMultipartForm(request)) {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        "Import upload must be sent as multipart form data.",
+      );
+    }
+
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        "Import upload could not be read as multipart form data.",
+      );
+    }
+
     const entityTypeValue = String(formData.get("entityType") ?? "");
     const file = formData.get("file");
 

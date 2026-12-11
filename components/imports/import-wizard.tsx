@@ -27,6 +27,7 @@ import {
 import {
   collectUnknownProjectNames,
   parseUnknownProjectName,
+  formatImportRowCount,
   suggestProjectNameFromImportValue,
   suggestProjectReferenceFromImportValue,
 } from "@/lib/import-project-helpers";
@@ -752,7 +753,7 @@ export function ImportWizard({
   const footer = (
     <div className="flex items-center justify-between gap-3">
       <div className="text-[12px] text-[var(--color-ink-muted)]">
-        {fileName ? `${fileName} · ${rowCount.toLocaleString()} rows` : null}
+        {fileName ? `${fileName} · ${formatImportRowCount(rowCount)}` : null}
       </div>
       <div className="flex items-center gap-2">
         {step !== "upload" && step !== "results" && (
@@ -1139,7 +1140,7 @@ function MapStep({
       )}
 
       <div className="flex flex-wrap items-center gap-3 text-[12px] text-[var(--color-ink-muted)]">
-        <span>{rowCount.toLocaleString()} rows</span>
+        <span>{formatImportRowCount(rowCount)}</span>
         {sheetName && <span>Sheet: {sheetName}</span>}
         <label className="inline-flex items-center gap-2">
           <input
@@ -1360,8 +1361,9 @@ function ValidateStep({
 
       {summary.errorRows > 0 && errorRows.length === 0 && issues.length > 0 && (
         <p className="text-[12px] text-[#92400e]">
-          {summary.errorRows.toLocaleString()} rows have errors, but detailed row editors are
-          unavailable. Re-run validation or download the error report after import.
+          {summary.errorRows === 1
+            ? "1 row has errors, but detailed row editors are unavailable. Re-run validation or download the error report after import."
+            : `${summary.errorRows.toLocaleString()} rows have errors, but detailed row editors are unavailable. Re-run validation or download the error report after import.`}
         </p>
       )}
 
@@ -1528,7 +1530,7 @@ function ImportMissingProjectsPanel({
               <p className="text-[12px] text-[var(--color-ink)]">
                 Unknown project{" "}
                 <span className="font-medium">{importValue}</span>
-                {affectedRows > 0 ? ` · ${affectedRows.toLocaleString()} rows` : null}
+                {affectedRows > 0 ? ` · ${formatImportRowCount(affectedRows)}` : null}
               </p>
             </div>
 

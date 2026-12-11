@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useWorkspaceShell } from "@/components/layout/workspace-shell-context";
+import { isEvohomeWorkspace as workspaceIsEvohome } from "@/lib/evohome-workspace";
 import {
   IconActivities,
   IconChart,
@@ -51,7 +52,14 @@ export function Sidebar({
   collapsed?: boolean;
 }) {
   const pathname = usePathname();
-  const { workspace, navigation, workspaces, isPlatformAdmin } = useWorkspaceShell();
+  const {
+    workspace,
+    navigation,
+    workspaces,
+    isPlatformAdmin,
+    isEvohomeWorkspace: evohomeFlag,
+  } = useWorkspaceShell();
+  const evohomeWorkspace = evohomeFlag ?? workspaceIsEvohome(workspace);
   const [preferredProjectId, setPreferredProjectId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -74,15 +82,21 @@ export function Sidebar({
       <Link
         href={workspaceNavPath(workspace.slug, "dashboard")}
         onClick={onNavigate}
+        aria-label={evohomeWorkspace ? "EvoHome CRM" : workspace.name}
         className="flex items-center gap-2.5 h-[60px] px-4 border-b border-[var(--color-line)] focus-ring"
       >
         <span
-          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-white"
+          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-white shrink-0"
           style={{ background: "var(--color-brand-600)" }}
+          aria-hidden
         >
-          <IconLogo size={18} />
+          {evohomeWorkspace ? (
+            <IconLogo size={18} />
+          ) : (
+            <span className="text-[11px] font-bold">{workspace.initials}</span>
+          )}
         </span>
-        {!collapsed && (
+        {!collapsed && evohomeWorkspace ? (
           <span className="flex flex-col leading-tight">
             <span className="text-[14.5px] font-bold tracking-tight text-[var(--color-ink)]">
               EvoHome
@@ -91,7 +105,12 @@ export function Sidebar({
               CRM
             </span>
           </span>
-        )}
+        ) : null}
+        {!collapsed && !evohomeWorkspace ? (
+          <span className="min-w-0 text-[14.5px] font-bold tracking-tight text-[var(--color-ink)] truncate">
+            {workspace.name}
+          </span>
+        ) : null}
       </Link>
 
       {!collapsed && (

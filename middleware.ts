@@ -3,6 +3,11 @@ import { NextResponse } from "next/server";
 
 import { getAuthConfig } from "@/auth.config";
 import {
+  DEFAULT_POST_LOGIN_PATH,
+  DEFAULT_POST_SIGNUP_PATH,
+  resolveAuthCallbackPath,
+} from "@/lib/post-login-path";
+import {
   shouldRedirectAuthenticatedAwayFromAuthPages,
   shouldRedirectUnauthenticatedToLogin,
 } from "@/lib/protected-app-paths";
@@ -27,11 +32,10 @@ export default auth((request) => {
   }
 
   if (shouldRedirectAuthenticatedAwayFromAuthPages(pathname, isLoggedIn)) {
-    const callbackUrl = request.nextUrl.searchParams.get("callbackUrl");
-    const destination =
-      callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
-        ? callbackUrl
-        : "/workspaces";
+    const destination = resolveAuthCallbackPath(
+      request.nextUrl.searchParams.get("callbackUrl"),
+      pathname === "/signup" ? DEFAULT_POST_SIGNUP_PATH : DEFAULT_POST_LOGIN_PATH,
+    );
     return NextResponse.redirect(new URL(destination, request.url));
   }
 

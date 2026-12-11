@@ -17,7 +17,7 @@ type SearchParams = Promise<{
   returnTo?: string;
 }>;
 
-export const metadata = { title: "New activity — EvoHome CRM" };
+export const metadata = { title: "New activity" };
 
 export default async function NewActivityPage({
   params,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   collectUnknownProjectNames,
+  formatImportRowCount,
   parseUnknownProjectName,
   suggestProjectNameFromImportValue,
   suggestProjectReferenceFromImportValue,
@@ -52,10 +53,23 @@ describe("import project helpers", () => {
 
   it("suggests project name and reference from import values", () => {
     expect(suggestProjectNameFromImportValue("grosvenor_vistas")).toBe(
-      "Grosvenor Vistas",
+      "grosvenor vistas",
     );
     expect(suggestProjectReferenceFromImportValue("grosvenorvistas")).toBe(
       "grosvenorvistas",
     );
+  });
+
+  it("keeps the user's casing when suggesting a project name", () => {
+    expect(suggestProjectNameFromImportValue("Nonexistent Tower QA")).toBe(
+      "Nonexistent Tower QA",
+    );
+    expect(suggestProjectNameFromImportValue("QA")).toBe("QA");
+  });
+
+  it("pluralises import row counts", () => {
+    expect(formatImportRowCount(0)).toBe("0 rows");
+    expect(formatImportRowCount(1)).toBe("1 row");
+    expect(formatImportRowCount(3)).toBe("3 rows");
   });
 });

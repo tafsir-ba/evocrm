@@ -508,8 +508,17 @@ async function ensureSatignyTrustedDestination(
 export async function getGrowthCampaignOverviewForWorkspace(input: {
   workspaceId: string;
   projectId: string;
+  /**
+   * Evohome operator workspaces keep Satigny pilot wording.
+   * Defaults to true so existing callers stay unchanged. HTTP routes pass the workspace check.
+   */
+  evohomePilot?: boolean;
 }) {
   assertAdvertisingEnabled();
+  const evohomePilot = input.evohomePilot !== false;
+  const subjectProject = evohomePilot
+    ? null
+    : await findProjectById(input.workspaceId, input.projectId);
 
   const campaigns = await findGrowthCampaigns(input.workspaceId, {
     projectId: input.projectId,
@@ -525,7 +534,7 @@ export async function getGrowthCampaignOverviewForWorkspace(input: {
         growthCampaignId: growth.id,
       })
     : [];
-  if (paidCampaigns.length === 0) {
+  if (paidCampaigns.length === 0 && evohomePilot) {
     const project = await findProjectById(input.workspaceId, input.projectId);
     const isPilotProject =
       project?.reference === ADVERTISING_DEFAULTS.pilotSelection.projectReference;
@@ -599,12 +608,19 @@ export async function getGrowthCampaignOverviewForWorkspace(input: {
   });
 
   return {
-    pilot: {
-      projectName: ADVERTISING_DEFAULTS.pilotSelection.projectName,
-      projectReference: ADVERTISING_DEFAULTS.pilotSelection.projectReference,
-      marketLabel: ADVERTISING_DEFAULTS.pilotSelection.marketLabel,
-      countryCode: ADVERTISING_DEFAULTS.pilotSelection.countryCode,
-    },
+    pilot: evohomePilot
+      ? {
+          projectName: ADVERTISING_DEFAULTS.pilotSelection.projectName,
+          projectReference: ADVERTISING_DEFAULTS.pilotSelection.projectReference,
+          marketLabel: ADVERTISING_DEFAULTS.pilotSelection.marketLabel,
+          countryCode: ADVERTISING_DEFAULTS.pilotSelection.countryCode,
+        }
+      : {
+          projectName: subjectProject?.name ?? "this project",
+          projectReference: subjectProject?.reference ?? "",
+          marketLabel: "",
+          countryCode: "",
+        },
     growthCampaign: growth
       ? {
           id: growth.id,
@@ -613,8 +629,9 @@ export async function getGrowthCampaignOverviewForWorkspace(input: {
           status: growth.status,
           attributionPolicyLabel: lastTouchAttributionLabel(),
           trustedDestinationCount: growth.trustedDestinations.length,
-          projectLockNotice:
-            "Leads from the Satigny website always go to this project. The browser cannot pick a different one.",
+          projectLockNotice: evohomePilot
+            ? "Leads from the Satigny website always go to this project. The browser cannot pick a different one."
+            : "Leads from the connected website always go to this project. The browser cannot pick a different one.",
         }
       : null,
     connections: connections.map(publicConnection),
@@ -652,6 +669,8 @@ export async function getGrowthCampaignOverviewForWorkspace(input: {
     readOnly: true,
     nextStepHint: growth
       ? "Review business results first (won, opportunities, qualified leads). Refresh Meta when you want newer spend numbers. Changing ads still needs a later phase."
-      : "Create the Satigny paid-ads plan (Growth Campaign), then refresh Meta.",
+      : evohomePilot
+        ? "Create the Satigny paid-ads plan (Growth Campaign), then refresh Meta."
+        : "Connect Meta in Settings → Paid ads, then refresh.",
   };
 }

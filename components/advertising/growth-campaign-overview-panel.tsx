@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { AdCopilotWhatToDoNext } from "@/components/advertising/ad-copilot-what-to-do-next";
+import { isEvohomeWorkspace } from "@/lib/evohome-workspace";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -92,10 +93,13 @@ function hasWhatToDoNextPayload(
 export function GrowthCampaignOverviewPanel({
   workspaceSlug,
   projectId,
+  evohomeWorkspace,
 }: {
   workspaceSlug: string;
   projectId: string;
+  evohomeWorkspace?: boolean;
 }) {
+  const evohome = evohomeWorkspace ?? isEvohomeWorkspace({ slug: workspaceSlug });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -159,7 +163,9 @@ export function GrowthCampaignOverviewPanel({
           Paid ads for {overview.pilot.projectName}
         </h2>
         <p className="text-[13px] text-[var(--color-ink-muted)] mt-1">
-          Pilot market: {overview.pilot.marketLabel}. View only — no publishing from here.
+          {evohome
+            ? `Pilot market: ${overview.pilot.marketLabel}. View only — no publishing from here.`
+            : "View only — no publishing from here."}
         </p>
       </div>
 
@@ -192,7 +198,11 @@ export function GrowthCampaignOverviewPanel({
           0 ? (
           <EmptyState
             title="No paid outcomes yet"
-            description="When a lead arrives from the Satigny website with tracking, results will show here: form leads → qualified → opportunities → won."
+            description={
+              evohome
+                ? "When a lead arrives from the Satigny website with tracking, results will show here: form leads → qualified → opportunities → won."
+                : "When a lead arrives with ad tracking, results will show here: form leads → qualified → opportunities → won."
+            }
           />
         ) : (
           <div className="rounded-xl border border-[var(--color-line)] bg-white p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -267,7 +277,11 @@ export function GrowthCampaignOverviewPanel({
       ) : (
         <EmptyState
           title="Paid-ads plan not set up yet"
-          description="Go to Settings → Paid ads and set up the Satigny plan, then refresh Meta."
+          description={
+            evohome
+              ? "Go to Settings → Paid ads and set up the Satigny plan, then refresh Meta."
+              : "Go to Settings → Paid ads, connect Meta, then refresh."
+          }
         />
       )}
 

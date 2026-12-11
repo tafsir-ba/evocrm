@@ -6,9 +6,13 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import {
+  DEFAULT_POST_SIGNUP_PATH,
+  resolvePostSignupPath,
+} from "@/lib/post-login-path";
 
 export function SignupForm({
-  callbackUrl = "/workspaces",
+  callbackUrl = DEFAULT_POST_SIGNUP_PATH,
 }: {
   callbackUrl?: string;
 }) {
@@ -59,7 +63,7 @@ export function SignupForm({
         return;
       }
 
-      router.push(callbackUrl || "/workspaces");
+      router.push(resolvePostSignupPath(callbackUrl));
       router.refresh();
     } catch {
       setError("Could not create account.");

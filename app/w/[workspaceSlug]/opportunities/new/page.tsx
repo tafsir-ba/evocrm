@@ -18,7 +18,7 @@ type SearchParams = Promise<{
   returnTo?: string;
 }>;
 
-export const metadata = { title: "New opportunity — EvoHome CRM" };
+export const metadata = { title: "New opportunity" };
 
 function isTruthyFlag(value: string | undefined): boolean {
   return value === "1" || value === "true";

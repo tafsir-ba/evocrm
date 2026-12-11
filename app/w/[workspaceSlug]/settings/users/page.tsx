@@ -7,7 +7,7 @@ import { requireWorkspacePageAccess } from "@/server/workspaces/require-workspac
 
 type Params = Promise<{ workspaceSlug: string }>;
 
-export const metadata = { title: "Users — Settings — EvoHome CRM" };
+export const metadata = { title: "Users — Settings" };
 
 export default async function SettingsUsersPage({
   params,
